@@ -106,7 +106,7 @@ class AlarmService {
     );
 
     debugPrint(
-        '✅ Đã đặt nhắc nhở: "$title" lúc ${dateTime.hour.toString().padLeft(2, "0")}:${dateTime.minute.toString().padLeft(2, "0")}');
+        ' Đã đặt nhắc nhở: "$title" lúc ${dateTime.hour.toString().padLeft(2, "0")}:${dateTime.minute.toString().padLeft(2, "0")}');
   }
 
   // ── Đặt alarms từ danh sách API ───────────────────────────────────────────

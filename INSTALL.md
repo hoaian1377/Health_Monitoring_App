@@ -1,89 +1,54 @@
-# Hướng dẫn Cài đặt và Chạy ứng dụng Health Monitoring
+﻿# Cài đặt Health Monitoring
 
-Hệ thống Health Monitoring bao gồm 2 thành phần chính:
-1. **Backend**: Python (Django REST Framework)
-2. **Frontend App**: Flutter
-3. **Cơ sở dữ liệu**: SQL Server
+Django có thể chạy trực tiếp trên máy hoặc qua Docker Compose. Flutter chạy trực tiếp trên máy.
 
----
+## 1. PostgreSQL
 
-## 1. Yêu cầu hệ thống
-Trước khi bắt đầu, hãy đảm bảo máy tính của bạn đã cài đặt các phần mềm sau:
-- **Python** (phiên bản 3.9 trở lên)
-- **Flutter SDK** (phiên bản 3.x)
-- **Microsoft SQL Server** (cùng với SQL Server Management Studio - SSMS)
-- **Trình soạn thảo mã** (như VS Code hoặc Android Studio)
+Tại thư mục gốc, sao chép mẫu nếu bạn chưa có `.env`.
 
----
+```powershell
+Copy-Item .env.example .env
+```
 
-## 2. Thiết lập Cơ sở dữ liệu (SQL Server)
-Hệ thống sử dụng cơ sở dữ liệu `Health_monitoring`. Bạn cần import file CSDL gốc vào máy.
+Điền `POSTGRES_USER`, `POSTGRES_PASSWORD` và `DJANGO_SECRET_KEY` trong `.env`. Compose và Django dùng chung thông tin kết nối từ file này. Git bỏ qua `.env` và theo dõi `.env.example` làm mẫu.
 
-1. Mở **SQL Server Management Studio (SSMS)** và kết nối tới server `localhost` (Windows Authentication).
-2. Tạo database mới hoặc chạy trực tiếp file export:
-   - Mở file `Health_monitoring_database.sql` (nằm trong thư mục gốc dự án) bằng SSMS.
-   - Nhấn **Execute (F5)** để chạy toàn bộ script.
-   - Script này sẽ tự động tạo database `Health_monitoring`, tạo các bảng, khóa ngoại, cấu hình cần thiết và chèn sẵn dữ liệu mẫu.
+Nếu đã có PostgreSQL trên `localhost:5432`, tạo database theo `POSTGRES_DB` trên dịch vụ đó và tiếp tục ở phần Django. Nếu dùng Docker Compose, chọn một cổng còn trống cho `POSTGRES_PORT` rồi chạy các lệnh sau.
 
----
+```powershell
+docker compose config --quiet
+docker compose up -d --wait db
+docker compose ps
+```
 
-## 3. Thiết lập Backend (Django)
+Django kết nối PostgreSQL qua `localhost` trên cổng `POSTGRES_PORT`. Docker chỉ mở cổng PostgreSQL trên `127.0.0.1`. Volume `postgres_data` lưu dữ liệu qua các lần khởi động lại. Khi volume được tạo lần đầu, PostgreSQL tạo database trống theo `POSTGRES_DB`. Backend cần schema PostgreSQL của dự án đã được nạp riêng trước khi dùng các API.
 
-1. Mở Terminal / Command Prompt và di chuyển vào thư mục `backend`:
-   ```bash
-   cd backend
-   ```
+## 2. Django
 
-2. Tạo môi trường ảo (Virtual Environment) và kích hoạt nó:
-   ```bash
-   python -m venv venv
-   
-   # Kích hoạt trên Windows:
-   venv\Scripts\activate
-   ```
+Cài Python 3.12 trở lên. Từ thư mục gốc, chạy các lệnh sau.
 
-3. Cài đặt các thư viện cần thiết:
-   ```bash
-   pip install -r requirements.txt
-   ```
-   
-4. Kiểm tra cấu hình kết nối CSDL trong file `backend/settings.py` (khu vực `DATABASES`). Mặc định đã được cấu hình kết nối tới `Health_monitoring` qua `mssql` (Windows Authentication).
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python manage.py runserver 0.0.0.0:8000
+```
 
-5. Chạy server backend:
-   ```bash
-   python manage.py runserver 0.0.0.0:8000
-   ```
-   Backend sẽ chạy tại địa chỉ: `http://localhost:8000/` hoặc IP máy tính của bạn.
+Để chạy Django bằng Docker Desktop với PostgreSQL đã chạy trên Windows, dùng lệnh sau từ thư mục gốc.
 
----
+```powershell
+docker compose up --build
+```
 
-## 4. Thiết lập Frontend App (Flutter)
+Backend chạy tại `http://localhost:8000`. Container dùng `host.docker.internal` để kết nối tới PostgreSQL theo cổng trong `.env` và lưu media, bản sao lưu vào các thư mục tương ứng trong `backend`. Dịch vụ `db` trong Compose chỉ chạy khi được chọn riêng hoặc khi bật profile `database`.
 
-1. Mở một Terminal / Command Prompt mới và di chuyển vào thư mục `health_monitoring_app`:
-   ```bash
-   cd health_monitoring_app
-   ```
+## 3. Flutter
 
-2. Tải các package Flutter:
-   ```bash
-   flutter pub get
-   ```
+Cài Flutter SDK 3.44 trở lên. Từ thư mục gốc, mở terminal mới và chạy các lệnh sau.
 
-3. **Cấu hình địa chỉ IP máy chủ API**:
-   - Nếu bạn chạy app trên **Máy ảo Android (Emulator)** hoặc **Thiết bị thật**, IP `localhost` sẽ không hoạt động.
-   - Mở Command Prompt, gõ `ipconfig` để lấy địa chỉ **IPv4** của máy tính (ví dụ: `192.168.1.10`).
-   - Mở file `lib/utils/api_service.dart` (hoặc nơi chứa base URL) và thay đổi địa chỉ IP thành IP của bạn:
-     ```dart
-     const String baseUrl = 'http://192.168.1.10:8000'; 
-     // Thay bằng IP của bạn, giữ nguyên cổng 8000
-     ```
+```powershell
+cd health_monitoring_app
+flutter pub get
+flutter run
+```
 
-4. Chạy ứng dụng:
-   - Kết nối điện thoại hoặc bật máy ảo.
-   - Chạy lệnh:
-     ```bash
-     flutter run
-     ```
-
----
-Nếu gặp lỗi liên quan đến kết nối cơ sở dữ liệu `pyodbc`, hãy đảm bảo bạn đã cài đặt **ODBC Driver 17 for SQL Server** trên máy tính Windows.
+Đặt địa chỉ Django trong `health_monitoring_app/lib/utils/api_service.dart`. Dùng `http://10.0.2.2:8000` cho Android Emulator hoặc IP LAN của máy chạy Django nếu dùng điện thoại thật.
