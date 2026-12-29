@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../utils/api_service.dart';
+import 'api_service.dart';
 
 class MedicationDialogHelper {
   static Future<void> scanPrescriptionIntoFields({

@@ -1,0 +1,20 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "google-api-key-format"
+description = "Google or Gemini API key"
+regex = '''AIza[0-9A-Za-z_-]{35}'''
+
+[[rules]]
+id = "health-app-secret"
+description = "Hardcoded application credential"
+regex = '''(?i)\b(?:DJANGO_SECRET_KEY|SECRET_KEY|GEMINI_API_KEY|POSTGRES_PASSWORD|QR_TOKEN)\b["']?[ \t]*[:=][ \t]*["']([^"'\r\n]{4,})["']'''
+secretGroup = 1
+
+[[rules]]
+id = "health-env-secret"
+description = "Application credential in an environment file"
+path = '''(?i)(^|/)\.env(\..*)?$'''
+regex = '''(?im)^[ \t]*(?:export[ \t]+)?(?:DJANGO_SECRET_KEY|GEMINI_API_KEY|POSTGRES_PASSWORD)[ \t]*=[ \t]*["']?([^"'\s#]+)'''
+secretGroup = 1

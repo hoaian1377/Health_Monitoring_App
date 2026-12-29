@@ -1,3 +1,15 @@
 .env
 .env.*
 !/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+__pycache__/
+*.py[cod]
+/backend/backups/
+/backend/media/
+/backend/.venv/
