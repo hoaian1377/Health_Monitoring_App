@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+
+scanner=$(git rev-parse --git-path tools/gitleaks.exe)
+if ! test -x "$scanner"; then
+    scanner=gitleaks
+fi
+
+scan_commits() {
+    # Inspect each commit, including a secret added then deleted in the same push.
+    paths=$(git -c core.quotePath=false log --format= --name-only --no-renames \
+        --diff-filter=ACMRT --diff-merges=first-parent "$@")
+    blocked=$(printf '%s\n' "$paths" | grep -Ei \
+        '(^|/)(\.env(\..*)?|key\.properties|__pycache__/.*)$|\.(pem|key|p12|pfx|jks|keystore|pyc|pyo)$|^backend/(backups|media)/' \
+        | grep -Fvx '.env.example' | sort -u)
+    if test -n "$blocked"; then
+        printf 'Push blocked. Remove private files from outgoing commits:\n%s\n' "$blocked" >&2
+        exit 1
+    fi
+
+    if ! "$scanner" git --redact --no-banner --config .gitleaks.toml \
+        --log-opts="--diff-merges=first-parent $*"; then
+        echo 'Push blocked. Check Gitleaks and remove secrets from every outgoing commit.' >&2
+        exit 1
+    fi
+}
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+    if test "$remote_ref" = refs/heads/main; then
+        echo 'Direct push to main is disabled. Open a pull request from another branch.' >&2
+        exit 1
+    fi
+    case "$local_oid" in
+        *[!0]*) ;;
+        *) continue ;; # Deleting a ref sends no commits.
+    esac
+    if git rev-parse --verify --quiet "$remote_oid^{commit}" >/dev/null; then
+        scan_commits "$remote_oid..$local_oid"
+    elif git remote | grep -Fxq -- "$1"; then
+        scan_commits "$local_oid" --not "--remotes=$1"
+    else
+        scan_commits "$local_oid"
+    fi
+done

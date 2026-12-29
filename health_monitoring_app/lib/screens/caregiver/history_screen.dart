@@ -3,8 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../utils/api_service.dart';
-import 'package:provider/provider.dart';
-import '../../providers/elderly_provider.dart';
+import '../../utils/elderly_provider.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -64,8 +63,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 
   Future<void> _fetchTreatmentHistory() async {
-    final elderlyProvider = Provider.of<ElderlyProvider>(context, listen: false);
-    _currentElderlyId = elderlyProvider.selectedElderlyId;
+    _currentElderlyId = ElderlyProvider.instance.selectedElderlyId;
 
     if (_currentElderlyId != null) {
       final history = await ApiService.getTreatmentHistory(_currentElderlyId!);
